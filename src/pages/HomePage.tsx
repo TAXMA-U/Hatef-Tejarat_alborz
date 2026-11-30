@@ -92,30 +92,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="py-8 md:py-12">
-        <div className="container">
-          <Reveal variant="fade-up" delay={100} duration={700}>
-            <div className="card px-4 md:px-8 py-6 md:py-8">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-0">
-                {heroStats.map((stat, i) => (
-                  <div key={i} className={`flex items-center justify-center gap-3 ${i > 0 ? 'md:border-l md:border-border-blue' : ''}`}>
-                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-lg bg-navy-light flex items-center justify-center shrink-0">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-navy-deep">
-                        {i === 0 && <><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></>}
-                        {i === 1 && <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>}
-                        {i === 2 && <><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></>}
-                        {i === 3 && <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></>}
-                      </svg>
-                    </div>
-                    <StatItem {...stat} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
       <section className="py-12 md:py-20 bg-white">
         <div className="container">
           <Reveal variant="fade-up" delay={100} duration={700}>
@@ -230,29 +206,6 @@ export default function HomePage() {
       </section>
     </div>
   );
-}
-
-const heroStats = [
-  { value: '2,500', unit: 'Tons', label: 'Shipped' },
-  { value: '150', unit: '', label: 'Active Clients' },
-  { value: '15', unit: '', label: 'Countries Served' },
-  { value: '999+', unit: '', label: 'On-Time Delivery' },
-];
-
-function StatItem({ value, unit, label, dark = false }: { value: string; unit?: string; label: string; dark?: boolean }) {
-  return (
-    <div className={`flex flex-col items-center text-center ${dark ? 'text-white' : 'text-navy-deep'}`}>
-      <div className="flex items-baseline gap-1">
-        <span className={`font-serif text-xl md:text-2xl lg:text-3xl font-semibold ${dark ? 'text-white' : 'text-navy-deep'}`}>{value}</span>
-        {unit && <span className={`text-[10px] md:text-xs ${dark ? 'text-white/60' : 'text-navy-sub'}`}>{unit}</span>}
-      </div>
-      <span className={`text-[9px] md:text-[10px] mt-0.5 uppercase tracking-wider ${dark ? 'text-white/50' : 'text-navy-sub'}`}>{label}</span>
-    </div>
-  );
-}
-
-function StatDivider() {
-  return <div className="hidden md:block w-px h-8 bg-border-blue/60 mx-1" />;
 }
 
 function CategorySlider({ title, description, image, badge, productCount, viewAll }: {

@@ -83,12 +83,12 @@ export default function Hero() {
         </div>
 
         {/* Stats cards at bottom of hero, staggered entrance */}
-        <div className="absolute bottom-0 left-0 right-0 z-10">
+        <div className="absolute bottom-3 md:bottom-8 left-0 right-0 z-10">
           <div className="container">
-            <div className="bg-white/95 backdrop-blur-sm rounded-t-[20px] px-4 md:px-8 py-3 md:py-4">
-              <div className="flex flex-col md:flex-row items-center justify-center gap-1 md:gap-0">
+            <div className="mx-auto max-w-5xl rounded-none border-0 bg-transparent shadow-none px-0 py-0 md:rounded-2xl md:border md:border-white/30 md:bg-white/15 md:backdrop-blur-xl md:shadow-[0_12px_40px_rgba(35,120,220,0.22)] md:px-8 md:py-5">
+              <div className="grid grid-cols-2 gap-2 md:flex md:flex-row md:items-center md:justify-around md:gap-x-8">
                 {stats.map((stat, i) => (
-                  <div key={i} className="flex items-center">
+                  <div key={i} className="flex items-center justify-center rounded-xl border border-white/30 bg-white/15 px-3 py-3 shadow-[0_8px_24px_rgba(35,120,220,0.16)] backdrop-blur-xl md:rounded-none md:border-0 md:bg-transparent md:px-0 md:py-0 md:shadow-none md:backdrop-blur-none">
                     <div className={`reveal fade-up ${contentRevealed ? 'reveal-visible' : ''} delay-[250ms] flex items-center`}>
                       <StatItem value={stat.value} label={stat.label} />
                       {i < stats.length - 1 && <StatDivider />}
@@ -115,12 +115,12 @@ export default function Hero() {
 function StatItem({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col items-center text-center text-navy-deep">
-      <span className="font-serif text-xl md:text-2xl lg:text-3xl font-semibold text-navy-deep">{value}</span>
-      <span className="text-[9px] md:text-[10px] mt-0.5 uppercase tracking-wider text-navy-sub">{label}</span>
+      <span className="font-serif text-xl md:text-2xl lg:text-3xl font-semibold text-white drop-shadow-sm">{value}</span>
+      <span className="text-[9px] md:text-[10px] mt-0.5 uppercase tracking-wider text-white/75">{label}</span>
     </div>
   );
 }
 
 function StatDivider() {
-  return <div className="hidden md:block w-px h-8 bg-border-blue/60 mx-1" />;
+  return <div className="hidden md:block w-px h-8 bg-white/25 mx-1" />;
 }
