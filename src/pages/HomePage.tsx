@@ -321,22 +321,22 @@ function ProductShowcaseCard({ product }: { product: Product }) {
         </div>
       </div>
 
-      <div className="hidden md:block relative aspect-[4/5]">
+      <div className="product-card-desktop hidden md:block relative aspect-[4/5] overflow-hidden">
         {!imageLoaded && (
           <div className="absolute inset-0 bg-border-blue animate-pulse" />
         )}
         <img
           src={product.heroImage}
           alt={product.name}
-          className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04] transition-opacity duration-300 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`product-card-media absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
           loading="lazy"
           onLoad={() => setImageLoaded(true)}
         />
-        <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-navy-darkest via-navy-darkest/60 to-transparent" />
+        
         <div className="absolute top-3 left-3 z-10">
           <span className="inline-block px-2.5 py-0.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-[9px] font-semibold text-white uppercase tracking-wider">{badge}</span>
         </div>
-        <div className="absolute bottom-0 left-0 right-0 p-4 md:p-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end text-white">
+        <div className="product-card-reveal flex flex-col justify-end">
           <h3 className="font-serif text-white text-base md:text-lg font-medium leading-tight mb-2">{product.name}</h3>
           <p className="text-white/80 text-xs md:text-sm line-clamp-2 mb-4">{product.shortDescription}</p>
           <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center group-hover:bg-white group-hover:text-navy-deep transition-all duration-300">
