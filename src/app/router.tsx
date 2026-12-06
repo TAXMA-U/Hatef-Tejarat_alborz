@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createHashRouter } from 'react-router-dom';
 import AppLayout from './AppLayout';
 import HomePage from '@/pages/HomePage';
 import ProductCatalogPage from '@/pages/ProductCatalogPage';
@@ -47,7 +47,7 @@ import AccountTicketDetailPage from '@/account/pages/TicketDetailPage';
 import InvitationLandingPage from '@/account/pages/InvitationLandingPage';
 import TicketTopicsPage from '@/admin/pages/TicketTopicsPage';
 
-export const router = createBrowserRouter(
+export const router = createHashRouter(
   [
     {
       path: '/',
@@ -117,8 +117,5 @@ export const router = createBrowserRouter(
         { path: 'system-health', element: <SystemHealthPage /> },
       ],
     },
-  ],
-  {
-    basename: '/Hatef-Tejarat_alborz',
-  }
+  ]
 );

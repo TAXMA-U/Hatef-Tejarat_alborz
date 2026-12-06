@@ -16,7 +16,7 @@ export function generateMockInviteToken(): string {
 
 export function buildInvitationLink(token: string): string {
   const base = `${window.location.origin}${import.meta.env.BASE_URL}`;
-  return `${base}invite/${token}`;
+  return `${base}#/invite/${token}`;
 }
 
 export function createInvitation(params: {
