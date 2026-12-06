@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import BrandLogo from '@/components/common/BrandLogo';
 import { categories } from '@/data/categories';
+import { LanguageSwitcher } from '@/i18n/LocaleContext';
 
 const mainNavLinks = [
   { label: 'Home', to: '/' },
@@ -139,6 +140,8 @@ export default function DesktopNavigation() {
             <Link to="/login" className="w-9 h-9 rounded-button flex items-center justify-center text-navy-sub hover:bg-navy-light hover:text-navy-deep transition-colors" aria-label="User Account">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
             </Link>
+
+            <LanguageSwitcher compact />
 
             <Link to="/contact" className="btn-primary ml-2 nav-cta">
               Inquiry
