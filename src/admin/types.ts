@@ -142,6 +142,9 @@ export type QuoteRequest = {
   productId: string;
   variantName?: string;
   companyId?: string;
+  principalBuyerUserId?: string;
+  verificationSubmissionId?: string;
+  invitationId?: string;
   submittedAt: string;
   destinationCountry: string;
   destinationPort?: string;
@@ -152,6 +155,7 @@ export type QuoteRequest = {
   unit: string;
   additionalRequirements?: string;
   userMessage?: string;
+  locale?: Locale;
   attachments?: { name: string; url: string }[];
   status: RequestStatus;
   assignedAdminId?: string;
@@ -171,11 +175,23 @@ export type TicketMessage = {
   attachments?: { name: string; url: string }[];
 };
 
+export type TicketTopic = {
+  id: string;
+  name: string;
+  description?: string;
+  sensitivity: TicketPriority;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type SupportTicket = {
   id: string;
   subject: string;
   userId: string;
   productId?: string;
+  topicId?: string;
+  sensitivitySnapshot?: TicketPriority;
   priority: TicketPriority;
   assignedAdminId?: string;
   status: TicketStatus;
@@ -184,12 +200,31 @@ export type SupportTicket = {
   messages: TicketMessage[];
 };
 
+export type InvitationStatus = 'pending' | 'accepted' | 'expired' | 'revoked';
+
+export type Invitation = {
+  id: string;
+  token: string;
+  requestId: string;
+  brokerUserId: string;
+  principalBuyerUserId?: string;
+  buyerEmail?: string;
+  verificationSubmissionId?: string;
+  status: InvitationStatus;
+  createdAt: string;
+  expiresAt?: string;
+  acceptedAt?: string;
+  revokedAt?: string;
+};
+
 export type VerificationStatus =
   | 'not_submitted'
   | 'pending'
   | 'verified'
   | 'rejected'
   | 'requested_info';
+
+export type BusinessRole = 'broker' | 'principal_buyer';
 
 export type AccountStatus = 'active' | 'suspended' | 'blocked';
 
@@ -200,6 +235,8 @@ export type UserRecord = {
   phone: string;
   country: string;
   companyName?: string;
+  businessRole?: BusinessRole;
+  preferredLanguage?: Locale;
   registeredAt: string;
   lastLogin: string | null;
   verificationStatus: VerificationStatus;
@@ -336,5 +373,39 @@ export type AnalyticsPoint = {
 };
 
 export type DashboardRange = 'today' | '7d' | '30d' | '90d' | 'custom';
+
+export type TrafficSourceCategory =
+  | 'google_organic'
+  | 'instagram'
+  | 'facebook'
+  | 'linkedin'
+  | 'direct'
+  | 'referral'
+  | 'other_search'
+  | 'unknown';
+
+export type VisitEvent = {
+  id: string;
+  timestamp: string;
+  source: TrafficSourceCategory;
+  landingPage: string;
+  locale: Locale;
+  campaign?: string;
+};
+
+export type ProductRequestEvent = {
+  id: string;
+  requestId: string;
+  productId: string;
+  categoryId?: string;
+  timestamp: string;
+  locale: Locale;
+  source: TrafficSourceCategory;
+};
+
+export type AnalyticsEvents = {
+  visits: VisitEvent[];
+  requests: ProductRequestEvent[];
+};
 
 export type { ProductDetail, ContentBlock, ProductVariant };

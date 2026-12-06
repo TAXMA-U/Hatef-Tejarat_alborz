@@ -65,6 +65,7 @@ export default function UserDetailPage() {
             <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
               <Field label="Full Name" value={user.fullName} />
               <Field label="Email" value={user.email} />
+              <Field label="Business Role" value={user.businessRole === 'broker' ? 'Broker' : user.businessRole === 'principal_buyer' ? 'Principal Buyer' : 'Not set'} />
               <Field label="Phone" value={user.phone} />
               <Field label="Country" value={user.country} />
               <Field label="Company" value={user.companyName} />

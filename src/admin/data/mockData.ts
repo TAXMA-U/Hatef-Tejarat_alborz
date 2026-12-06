@@ -1,24 +1,39 @@
 import type {
   AdminAccount,
   AdminNotification,
+  AnalyticsEvents,
   AuditLog,
   Company,
+  Invitation,
   LandingPageContent,
+  Locale,
   LoginActivity,
   MediaAsset,
   ProductLabel,
+  ProductRequestEvent,
   QuoteRequest,
   SecuritySettings,
   GeneralSettings,
   SupportTicket,
   SystemHealthCheck,
+  TicketTopic,
+  TrafficSourceCategory,
   UserRecord,
   VerificationRecord,
+  VisitEvent,
   CategoryRecord,
 } from '../types';
 import { products } from '@/data/products';
 import { categories } from '@/data/categories';
 import type { AdminProduct } from '../types';
+
+function seeded(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
 
 const now = new Date('2026-12-06T12:00:00Z').getTime();
 const daysAgo = (d: number): string => new Date(now - d * 86400000).toISOString();
@@ -58,12 +73,12 @@ export const adminProducts: AdminProduct[] = products.map((p, i) => ({
 }));
 
 export const users: UserRecord[] = [
-  { id: 'usr-001', fullName: 'Ali Rahimi', email: 'ali.rahimi@example.com', phone: '+98 912 0000001', country: 'Iran', companyName: 'Rahimi Construction', registeredAt: daysAgo(2), lastLogin: hoursAgo(3), verificationStatus: 'pending', accountStatus: 'active', internalNotes: [] },
-  { id: 'usr-002', fullName: 'Fatemeh Zare', email: 'f.zare@example.com', phone: '+98 912 0000002', country: 'Iran', registeredAt: daysAgo(10), lastLogin: daysAgo(1), verificationStatus: 'verified', accountStatus: 'active', internalNotes: [{ id: 'n1', adminId: 'adm-super', text: 'Verified business customer.', createdAt: daysAgo(8) }] },
-  { id: 'usr-003', fullName: 'Omar Nasser', email: 'omar.nasser@example.ae', phone: '+971 50 0000003', country: 'UAE', companyName: 'Nasser Trading LLC', registeredAt: daysAgo(20), lastLogin: daysAgo(4), verificationStatus: 'rejected', accountStatus: 'active', internalNotes: [] },
+  { id: 'usr-001', fullName: 'Ali Rahimi', email: 'ali.rahimi@example.com', phone: '+98 912 0000001', country: 'Iran', companyName: 'Rahimi Construction', businessRole: 'broker', preferredLanguage: 'fa', registeredAt: daysAgo(2), lastLogin: hoursAgo(3), verificationStatus: 'pending', accountStatus: 'active', internalNotes: [] },
+  { id: 'usr-002', fullName: 'Fatemeh Zare', email: 'f.zare@example.com', phone: '+98 912 0000002', country: 'Iran', businessRole: 'principal_buyer', preferredLanguage: 'fa', registeredAt: daysAgo(10), lastLogin: daysAgo(1), verificationStatus: 'verified', accountStatus: 'active', internalNotes: [{ id: 'n1', adminId: 'adm-super', text: 'Verified business customer.', createdAt: daysAgo(8) }] },
+  { id: 'usr-003', fullName: 'Omar Nasser', email: 'omar.nasser@example.ae', phone: '+971 50 0000003', country: 'UAE', companyName: 'Nasser Trading LLC', businessRole: 'principal_buyer', preferredLanguage: 'ar', registeredAt: daysAgo(20), lastLogin: daysAgo(4), verificationStatus: 'rejected', accountStatus: 'active', internalNotes: [] },
   { id: 'usr-004', fullName: 'Mehdi Kazemi', email: 'm.kazemi@example.com', phone: '+98 912 0000004', country: 'Iran', registeredAt: daysAgo(35), lastLogin: null, verificationStatus: 'not_submitted', accountStatus: 'suspended', internalNotes: [] },
-  { id: 'usr-005', fullName: 'Yusuf Al-Balushi', email: 'yusuf@example.om', phone: '+968 90 000005', country: 'Oman', companyName: 'Al-Balushi Metals', registeredAt: daysAgo(50), lastLogin: daysAgo(6), verificationStatus: 'requested_info', accountStatus: 'active', internalNotes: [] },
-  { id: 'usr-006', fullName: 'Hassan Qureshi', email: 'h.qureshi@example.pk', phone: '+92 300 0000006', country: 'Pakistan', registeredAt: daysAgo(65), lastLogin: daysAgo(9), verificationStatus: 'verified', accountStatus: 'blocked', internalNotes: [] },
+  { id: 'usr-005', fullName: 'Yusuf Al-Balushi', email: 'yusuf@example.om', phone: '+968 90 000005', country: 'Oman', companyName: 'Al-Balushi Metals', businessRole: 'broker', preferredLanguage: 'en', registeredAt: daysAgo(50), lastLogin: daysAgo(6), verificationStatus: 'requested_info', accountStatus: 'active', internalNotes: [] },
+  { id: 'usr-006', fullName: 'Hassan Qureshi', email: 'h.qureshi@example.pk', phone: '+92 300 0000006', country: 'Pakistan', businessRole: 'principal_buyer', preferredLanguage: 'en', registeredAt: daysAgo(65), lastLogin: daysAgo(9), verificationStatus: 'verified', accountStatus: 'blocked', internalNotes: [] },
 ];
 
 export const verifications: VerificationRecord[] = [
@@ -116,14 +131,14 @@ export const quoteRequests: QuoteRequest[] = [
 export const supportTickets: SupportTicket[] = [
   {
     id: 'tkt-2001', subject: 'Question about copper busbar dimensions', userId: 'usr-001', productId: 'hta-copper-busbar',
-    priority: 'high', assignedAdminId: 'adm-support', status: 'open', createdAt: hoursAgo(6), updatedAt: hoursAgo(1),
+    topicId: 'top-product', sensitivitySnapshot: 'high', priority: 'high', assignedAdminId: 'adm-support', status: 'open', createdAt: hoursAgo(6), updatedAt: hoursAgo(1),
     messages: [
       { id: 'm1', authorType: 'user', authorId: 'usr-001', body: 'Can you supply 100x10mm busbar?', createdAt: hoursAgo(6) },
       { id: 'm2', authorType: 'admin', authorId: 'adm-support', body: 'Yes, that size is available. Confirming lead time.', createdAt: hoursAgo(1) },
     ],
   },
   {
-    id: 'tkt-2002', subject: 'Invoice copy request', userId: 'usr-002', priority: 'normal', status: 'in_progress',
+    id: 'tkt-2002', subject: 'Invoice copy request', userId: 'usr-002', topicId: 'top-billing', sensitivitySnapshot: 'normal', priority: 'normal', status: 'in_progress',
     assignedAdminId: 'adm-support', createdAt: daysAgo(2), updatedAt: hoursAgo(10),
     messages: [
       { id: 'm3', authorType: 'user', authorId: 'usr-002', body: 'Please resend the invoice.', createdAt: daysAgo(2) },
@@ -131,11 +146,53 @@ export const supportTickets: SupportTicket[] = [
     ],
   },
   {
-    id: 'tkt-2003', subject: 'Shipping delay update', userId: 'usr-005', productId: 'hta-aluminum-coil', priority: 'urgent',
+    id: 'tkt-2003', subject: 'Shipping delay update', userId: 'usr-005', productId: 'hta-aluminum-coil', topicId: 'top-shipping', sensitivitySnapshot: 'urgent', priority: 'urgent',
     status: 'waiting_user', createdAt: daysAgo(4), updatedAt: daysAgo(1),
     messages: [{ id: 'm5', authorType: 'admin', authorId: 'adm-support', body: 'Need your confirmation on port.', createdAt: daysAgo(1) }],
   },
 ];
+
+export const ticketTopics: TicketTopic[] = [
+  { id: 'top-product', name: 'Product Information', description: 'Questions about specifications or availability.', sensitivity: 'high', isActive: true, createdAt: daysAgo(120), updatedAt: daysAgo(30) },
+  { id: 'top-billing', name: 'Billing & Invoices', description: 'Invoices, payments, and proforma requests.', sensitivity: 'normal', isActive: true, createdAt: daysAgo(120), updatedAt: daysAgo(20) },
+  { id: 'top-shipping', name: 'Shipping & Delivery', description: 'Lead times, ports, and shipment tracking.', sensitivity: 'urgent', isActive: true, createdAt: daysAgo(110), updatedAt: daysAgo(15) },
+  { id: 'top-account', name: 'Account & Verification', description: 'Account access and identity verification help.', sensitivity: 'normal', isActive: true, createdAt: daysAgo(100), updatedAt: daysAgo(10) },
+  { id: 'top-legacy', name: 'Legacy Topic (Retired)', description: 'Archived topic kept for historical tickets.', sensitivity: 'low', isActive: false, createdAt: daysAgo(200), updatedAt: daysAgo(60) },
+];
+
+export const invitations: Invitation[] = [
+  { id: 'inv-3001', token: 'mock-inv-9f2a7c1b4e', requestId: 'req-1001', brokerUserId: 'usr-001', buyerEmail: 'buyer@example.com', status: 'pending', createdAt: hoursAgo(4), expiresAt: new Date(now + 7 * 86400000).toISOString() },
+];
+
+export const analyticsEvents: AnalyticsEvents = (() => {
+  const rand = seeded(97);
+  const sources: TrafficSourceCategory[] = ['google_organic', 'instagram', 'facebook', 'linkedin', 'direct', 'referral', 'other_search', 'unknown'];
+  const locales: Locale[] = ['en', 'fa', 'ar'];
+  const visits: VisitEvent[] = Array.from({ length: 240 }, (_, i) => {
+    const daysBack = Math.floor(rand() * 90);
+    const ts = new Date(now - daysBack * 86400000 - Math.floor(rand() * 86400000)).toISOString();
+    const sourceRoll = rand();
+    const source: TrafficSourceCategory = sourceRoll < 0.34 ? 'google_organic' : sourceRoll < 0.5 ? 'direct' : sourceRoll < 0.62 ? 'instagram' : sourceRoll < 0.72 ? 'referral' : sourceRoll < 0.8 ? 'facebook' : sourceRoll < 0.86 ? 'linkedin' : sourceRoll < 0.92 ? 'other_search' : 'unknown';
+    return {
+      id: `vis-${i}`,
+      timestamp: ts,
+      source: sources.includes(source) ? source : 'unknown',
+      landingPage: i % 3 === 0 ? '/products' : i % 3 === 1 ? '/' : '/products/hta-copper-busbar',
+      locale: locales[Math.floor(rand() * locales.length)],
+      campaign: i % 5 === 0 ? 'spring-2026' : undefined,
+    };
+  });
+  const requestEvents: ProductRequestEvent[] = quoteRequests.map((r, i) => ({
+    id: `rev-${i}`,
+    requestId: r.id,
+    productId: r.productId,
+    categoryId: undefined,
+    timestamp: r.submittedAt,
+    locale: (r.locale ?? locales[i % locales.length]) as Locale,
+    source: sources[i % sources.length],
+  }));
+  return { visits, requests: requestEvents };
+})();
 
 export const auditLogs: AuditLog[] = [
   { id: 'log-1', adminId: 'adm-product', action: 'update', module: 'products', targetType: 'product', targetId: 'hta-copper-busbar', targetLabel: 'Copper Busbar', ip: '10.0.0.12', createdAt: hoursAgo(3), result: 'success', before: { status: 'draft' }, after: { status: 'published' } },

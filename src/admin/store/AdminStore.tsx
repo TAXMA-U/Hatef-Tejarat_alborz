@@ -2,10 +2,12 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type {
   AdminAccount,
   AdminNotification,
+  AnalyticsEvents,
   AuditLog,
   CategoryRecord,
   Company,
   GeneralSettings,
+  Invitation,
   LandingPageContent,
   MediaAsset,
   ProductLabel,
@@ -14,6 +16,7 @@ import type {
   SecuritySettings,
   SupportTicket,
   TicketStatus,
+  TicketTopic,
   UserRecord,
   VerificationRecord,
 } from '../types';
@@ -21,10 +24,12 @@ import type { AdminProduct } from '../types';
 import {
   adminAccounts as seedAdmins,
   adminProducts as seedProducts,
+  analyticsEvents as seedAnalytics,
   auditLogs as seedLogs,
   categoryRecords as seedCategories,
   companies as seedCompanies,
   generalSettings as seedGeneral,
+  invitations as seedInvitations,
   landingPage as seedLanding,
   loginActivity as seedLogin,
   mediaAssets as seedMedia,
@@ -33,6 +38,7 @@ import {
   quoteRequests as seedRequests,
   securitySettings as seedSecurity,
   supportTickets as seedTickets,
+  ticketTopics as seedTopics,
   users as seedUsers,
   verifications as seedVerifications,
 } from '../data/mockData';
@@ -46,6 +52,8 @@ type PersistedState = {
   companies: Company[];
   requests: QuoteRequest[];
   tickets: SupportTicket[];
+  topics: TicketTopic[];
+  invitations: Invitation[];
   users: UserRecord[];
   verifications: VerificationRecord[];
   admins: AdminAccount[];
@@ -55,6 +63,7 @@ type PersistedState = {
   landing: LandingPageContent;
   general: GeneralSettings;
   security: SecuritySettings;
+  analytics: AnalyticsEvents;
 };
 
 type StoreContextValue = PersistedState & {
@@ -65,6 +74,8 @@ type StoreContextValue = PersistedState & {
   setCompanies: (updater: (prev: Company[]) => Company[]) => void;
   setRequests: (updater: (prev: QuoteRequest[]) => QuoteRequest[]) => void;
   setTickets: (updater: (prev: SupportTicket[]) => SupportTicket[]) => void;
+  setTopics: (updater: (prev: TicketTopic[]) => TicketTopic[]) => void;
+  setInvitations: (updater: (prev: Invitation[]) => Invitation[]) => void;
   setUsers: (updater: (prev: UserRecord[]) => UserRecord[]) => void;
   setVerifications: (updater: (prev: VerificationRecord[]) => VerificationRecord[]) => void;
   setAdmins: (updater: (prev: AdminAccount[]) => AdminAccount[]) => void;
@@ -73,8 +84,9 @@ type StoreContextValue = PersistedState & {
   setLanding: (updater: (prev: LandingPageContent) => LandingPageContent) => void;
   setGeneral: (updater: (prev: GeneralSettings) => GeneralSettings) => void;
   setSecurity: (updater: (prev: SecuritySettings) => SecuritySettings) => void;
+  setAnalytics: (updater: (prev: AnalyticsEvents) => AnalyticsEvents) => void;
   addLog: (entry: Omit<AuditLog, 'id' | 'createdAt' | 'ip'>) => void;
-  addNotification: (entry: Omit<AdminNotification, 'id'>) => void;
+  addNotification: (entry: Omit<AdminNotification, 'id' | 'createdAt'>) => void;
   updateRequestStatus: (id: string, status: RequestStatus, adminId: string, note?: string) => void;
   updateTicketStatus: (id: string, status: TicketStatus) => void;
   markNotificationRead: (id: string) => void;
@@ -91,6 +103,8 @@ function seedState(): PersistedState {
     companies: seedCompanies,
     requests: seedRequests,
     tickets: seedTickets,
+    topics: seedTopics,
+    invitations: seedInvitations,
     users: seedUsers,
     verifications: seedVerifications,
     admins: seedAdmins,
@@ -100,6 +114,7 @@ function seedState(): PersistedState {
     landing: seedLanding,
     general: seedGeneral,
     security: seedSecurity,
+    analytics: seedAnalytics,
   };
 }
 
@@ -144,6 +159,8 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       setCompanies: setField('companies'),
       setRequests: setField('requests'),
       setTickets: setField('tickets'),
+      setTopics: setField('topics'),
+      setInvitations: setField('invitations'),
       setUsers: setField('users'),
       setVerifications: setField('verifications'),
       setAdmins: setField('admins'),
@@ -152,6 +169,7 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       setLanding: setField('landing'),
       setGeneral: setField('general'),
       setSecurity: setField('security'),
+      setAnalytics: setField('analytics'),
       addLog: (entry) =>
         setState((prev) => ({
           ...prev,
@@ -163,7 +181,7 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       addNotification: (entry) =>
         setState((prev) => ({
           ...prev,
-          notifications: [{ ...entry, id: uid('ntf') }, ...prev.notifications],
+          notifications: [{ ...entry, id: uid('ntf'), createdAt: new Date().toISOString() }, ...prev.notifications],
         })),
       updateRequestStatus: (id, status, adminId, note) =>
         setState((prev) => ({

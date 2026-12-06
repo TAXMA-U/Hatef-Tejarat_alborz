@@ -53,6 +53,10 @@ export default function ProductDetailPage() {
   }
 
   const handleInquire = () => {
+    if (productDetail.productCode) {
+      navigate(`/account/product-requests/new?code=${encodeURIComponent(productDetail.productCode)}`);
+      return;
+    }
     navigate('/contact', { state: { product: productDetail.name, variant: selectedVariant?.name } });
   };
 

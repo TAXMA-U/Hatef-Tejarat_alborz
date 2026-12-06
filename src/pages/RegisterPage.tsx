@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import BrandLogo from '@/components/common/BrandLogo';
+import { useAccount } from '@/account/AccountAuth';
+import { useLocale } from '@/i18n/LocaleContext';
+import type { BusinessRole } from '@/admin/types';
 
 type RegisterForm = {
   fullName: string;
@@ -9,21 +12,26 @@ type RegisterForm = {
   phone: string;
   password: string;
   confirmPassword: string;
-  accountType: 'individual' | 'company';
+  businessRole: BusinessRole | '';
   acceptTerms: boolean;
 };
 
 type FormErrors = Partial<Record<keyof RegisterForm, string>>;
+type LocationState = { invite?: string };
 
 const passwordRequirements = [
-  { label: 'At least 8 characters', test: (p: string) => p.length >= 8 },
-  { label: 'One uppercase letter', test: (p: string) => /[A-Z]/.test(p) },
-  { label: 'One lowercase letter', test: (p: string) => /[a-z]/.test(p) },
-  { label: 'One number', test: (p: string) => /[0-9]/.test(p) },
+  { label: 'At least 8 characters', labelFa: 'حداقل ۸ کاراکتر', labelAr: '٨ أحرف على الأقل', test: (p: string) => p.length >= 8 },
+  { label: 'One uppercase letter', labelFa: 'یک حرف بزرگ', labelAr: 'حرف كبير واحد', test: (p: string) => /[A-Z]/.test(p) },
+  { label: 'One lowercase letter', labelFa: 'یک حرف کوچک', labelAr: 'حرف صغير واحد', test: (p: string) => /[a-z]/.test(p) },
+  { label: 'One number', labelFa: 'یک عدد', labelAr: 'رقم واحد', test: (p: string) => /[0-9]/.test(p) },
 ];
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const state = (location.state ?? {}) as LocationState;
+  const { signUp } = useAccount();
+  const { t } = useLocale();
   const [form, setForm] = useState<RegisterForm>({
     fullName: '',
     companyName: '',
@@ -31,7 +39,7 @@ export default function RegisterPage() {
     phone: '',
     password: '',
     confirmPassword: '',
-    accountType: 'company',
+    businessRole: state.invite ? 'principal_buyer' : '',
     acceptTerms: false,
   });
   const [errors, setErrors] = useState<FormErrors>({});
@@ -42,265 +50,135 @@ export default function RegisterPage() {
 
   const handleChange = (field: keyof RegisterForm, value: string | boolean) => {
     setForm((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
     if (submitError) setSubmitError('');
   };
 
   const validate = (): FormErrors => {
-    const newErrors: FormErrors = {};
-
-    if (!form.fullName.trim()) {
-      newErrors.fullName = 'Full Name is required';
-    }
-    if (form.companyName && form.accountType === 'company' && !form.companyName.trim()) {
-      newErrors.companyName = 'Company Name is required for company accounts';
-    }
-    if (!form.email.trim()) {
-      newErrors.email = 'Email is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      newErrors.email = 'Invalid email format';
-    }
-    if (!form.phone.trim()) {
-      newErrors.phone = 'Phone is required';
-    }
-    if (!form.password) {
-      newErrors.password = 'Password is required';
-    } else {
+    const e: FormErrors = {};
+    if (!form.fullName.trim()) e.fullName = t('Full Name is required', 'نام کامل الزامی است', 'الاسم الكامل مطلوب');
+    if (!form.businessRole) e.businessRole = t('Select a role', 'یک نقش انتخاب کنید', 'اختر دورًا');
+    if (form.companyName && form.businessRole === 'broker' && !form.companyName.trim()) e.companyName = t('Company Name is required for brokers', 'نام شرکت برای کارگزار الزامی است', 'اسم الشركة مطلوب للوسيط');
+    if (!form.email.trim()) e.email = t('Email is required', 'ایمیل الزامی است', 'البريد مطلوب');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = t('Invalid email format', 'فرمت ایمیل نامعتبر', 'صيغة البريد غير صالحة');
+    if (!form.phone.trim()) e.phone = t('Phone is required', 'تلفن الزامی است', 'الهاتف مطلوب');
+    if (!form.password) e.password = t('Password is required', 'رمز عبور الزامی است', 'كلمة المرور مطلوبة');
+    else {
       const unmet = passwordRequirements.filter((r) => !r.test(form.password));
-      if (unmet.length > 0) {
-        newErrors.password = `Password must contain: ${unmet.map((r) => r.label.toLowerCase()).join(', ')}`;
-      }
+      if (unmet.length) e.password = t('Password must contain the required items', 'رمز باید شامل موارد لازم باشد', 'يجب أن تحتوي كلمة المرور على المتطلبات');
     }
-    if (!form.confirmPassword) {
-      newErrors.confirmPassword = 'Confirm Password is required';
-    } else if (form.password !== form.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
-    }
-    if (!form.acceptTerms) {
-      newErrors.acceptTerms = 'You must accept the Terms of Service and Privacy Policy';
-    }
-
-    return newErrors;
+    if (!form.confirmPassword) e.confirmPassword = t('Confirm Password is required', 'تکرار رمز الزامی است', 'تأكيد كلمة المرور مطلوب');
+    else if (form.password !== form.confirmPassword) e.confirmPassword = t('Passwords do not match', 'رمزها مطابقت ندارند', 'كلمتا المرور غير متطابقتين');
+    if (!form.acceptTerms) e.acceptTerms = t('You must accept the terms', 'باید شرایط را بپذیرید', 'يجب الموافقة على الشروط');
+    return e;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const validationErrors = validate();
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
-      return;
-    }
-
+    const v = validate();
+    if (Object.keys(v).length) { setErrors(v); return; }
     setLoading(true);
     setSubmitError('');
-
     try {
-      if (import.meta.env.DEV) {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        navigate('/login', { state: { message: 'Account created successfully! Please sign in.' } });
-      } else {
-        const response = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fullName: form.fullName,
-            companyName: form.accountType === 'company' ? form.companyName : undefined,
-            email: form.email,
-            phone: form.phone,
-            password: form.password,
-            accountType: form.accountType,
-          }),
-        });
-        if (!response.ok) {
-          const data = await response.json().catch(() => ({}));
-          setSubmitError(data.message || 'Registration failed. Please try again.');
-          setLoading(false);
-          return;
-        }
-        const data = await response.json();
-        if (data.requiresEmailVerification) {
-          navigate('/login', { state: { message: 'Please check your email to verify your account.' } });
-        } else if (data.token) {
-          sessionStorage.setItem('auth_token', data.token);
-          navigate('/products');
-        } else {
-          navigate('/login', { state: { message: 'Account created successfully! Please sign in.' } });
-        }
-      }
+      signUp({
+        fullName: form.fullName,
+        companyName: form.businessRole === 'broker' ? form.companyName : undefined,
+        email: form.email,
+        phone: form.phone,
+        businessRole: form.businessRole as BusinessRole,
+        preferredLanguage: 'en',
+      });
+      navigate(state.invite ? `/invite/${state.invite}` : '/account', { replace: true });
     } catch {
-      setSubmitError('Something went wrong. Please try again.');
-    } finally {
+      setSubmitError(t('Something went wrong. Please try again.', 'مشکلی پیش آمد. دوباره تلاش کنید.', 'حدث خطأ. حاول مجددًا.'));
       setLoading(false);
     }
   };
 
-  return (
-    <div className="relative min-h-screen flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <BrandLogo />
-        </div>
+  const eye = (shown: boolean) =>
+    shown ? (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
+    ) : (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+    );
 
+  return (
+    <div className="relative flex min-h-screen items-center justify-center bg-bg-main px-4 py-12">
+      <div className="w-full max-w-md">
+        <div className="mb-8 text-center"><BrandLogo /></div>
         <div className="card p-6 md:p-8">
-          <div className="text-center mb-6">
-            <h1 className="font-serif text-2xl md:text-3xl text-navy-deep mb-1.5">
-              Create Your Account
-            </h1>
-            <p className="text-slate-gray text-sm">
-              Join our B2B platform today
-            </p>
+          <div className="mb-6 text-center">
+            <h1 className="mb-1.5 font-serif text-2xl text-navy-deep md:text-3xl">{t('Create Your Account', 'حساب خود را بسازید', 'أنشئ حسابك')}</h1>
+            <p className="text-sm text-slate-gray">{t('Join our B2B platform today', 'به پلتفرم B2B ما بپیوندید', 'انضم إلى منصتنا اليوم')}</p>
           </div>
+
+          {state.invite && <p className="mb-4 rounded-lg bg-navy-light px-3 py-2 text-xs text-navy-deep">{t('You are registering as a Principal Buyer through a broker invitation.', 'شما از طریق دعوت کارگزار به‌عنوان خریدار اصلی ثبت‌نام می‌کنید.', 'أنت تسجل كمشتري رئيسي عبر دعوة وسيط.')}</p>}
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label className="block text-xs font-sans font-semibold text-navy-deep uppercase tracking-wider mb-1.5">
-                Account Type
-              </label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-navy-deep">{t('I am a', 'من هستم', 'أنا')} <span className="text-red-500">*</span></label>
               <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleChange('accountType', 'individual')}
-                  className={`py-2 px-3 rounded-button border text-sm font-medium transition-all ${
-                    form.accountType === 'individual'
-                      ? 'bg-navy-deep text-white border-navy-deep'
-                      : 'bg-white text-navy-sub border-border-blue hover:border-navy-sub'
-                  }`}
-                >
-                  Individual
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleChange('accountType', 'company')}
-                  className={`py-2 px-3 rounded-button border text-sm font-medium transition-all ${
-                    form.accountType === 'company'
-                      ? 'bg-navy-deep text-white border-navy-deep'
-                      : 'bg-white text-navy-sub border-border-blue hover:border-navy-sub'
-                  }`}
-                >
-                  Company
-                </button>
+                {(['broker', 'principal_buyer'] as BusinessRole[]).map((r) => {
+                  const active = form.businessRole === r;
+                  const disabled = Boolean(state.invite) && r !== 'principal_buyer';
+                  return (
+                    <button
+                      type="button"
+                      key={r}
+                      disabled={disabled}
+                      onClick={() => handleChange('businessRole', r)}
+                      className={active ? 'rounded-button border border-navy-deep bg-navy-deep px-3 py-2 text-sm font-semibold text-white' : 'rounded-button border border-border-blue bg-white px-3 py-2 text-sm font-medium text-navy-sub hover:border-navy-sub disabled:opacity-40'}
+                    >
+                      {r === 'broker' ? t('Broker', 'کارگزار', 'وسيط') : t('Principal Buyer', 'خریدار اصلی', 'المشتري الرئيسي')}
+                    </button>
+                  );
+                })}
               </div>
+              {errors.businessRole && <p className="mt-1 text-[10px] text-red-500">{errors.businessRole}</p>}
+              <p className="mt-1.5 text-[10px] text-slate-gray">{t('A broker submits invitations; a principal buyer receives them.', 'کارگزار دعوت ارسال می‌کند؛ خریدار اصلی آن را دریافت می‌کند.', 'الوسيط يرسل الدعوات؛ المشتري الرئيسي يستقبلها.')}</p>
             </div>
 
             <div>
-              <label className="block text-xs font-sans font-semibold text-navy-deep uppercase tracking-wider mb-1.5">
-                Full Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={form.fullName}
-                onChange={(e) => handleChange('fullName', e.target.value)}
-                className={`input-field ${errors.fullName ? 'border-red-400 focus:ring-red-400' : ''}`}
-                placeholder="John Doe"
-                autoComplete="name"
-              />
-              {errors.fullName && (
-                <p className="text-red-500 text-[10px] mt-1">{errors.fullName}</p>
-              )}
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-navy-deep">{t('Full Name', 'نام کامل', 'الاسم الكامل')} <span className="text-red-500">*</span></label>
+              <input value={form.fullName} onChange={(e) => handleChange('fullName', e.target.value)} className={`input-field ${errors.fullName ? 'border-red-400' : ''}`} placeholder="John Doe" autoComplete="name" />
+              {errors.fullName && <p className="mt-1 text-[10px] text-red-500">{errors.fullName}</p>}
             </div>
 
-            {form.accountType === 'company' && (
+            {form.businessRole === 'broker' && (
               <div>
-                <label className="block text-xs font-sans font-semibold text-navy-deep uppercase tracking-wider mb-1.5">
-                  Company Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={form.companyName}
-                  onChange={(e) => handleChange('companyName', e.target.value)}
-                  className={`input-field ${errors.companyName ? 'border-red-400 focus:ring-red-400' : ''}`}
-                  placeholder="Acme Industries"
-                  autoComplete="organization"
-                />
-                {errors.companyName && (
-                  <p className="text-red-500 text-[10px] mt-1">{errors.companyName}</p>
-                )}
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-navy-deep">{t('Company Name', 'نام شرکت', 'اسم الشركة')} <span className="text-red-500">*</span></label>
+                <input value={form.companyName} onChange={(e) => handleChange('companyName', e.target.value)} className={`input-field ${errors.companyName ? 'border-red-400' : ''}`} placeholder="Acme Industries" autoComplete="organization" />
+                {errors.companyName && <p className="mt-1 text-[10px] text-red-500">{errors.companyName}</p>}
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-sans font-semibold text-navy-deep uppercase tracking-wider mb-1.5">
-                  Email Address <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => handleChange('email', e.target.value)}
-                  className={`input-field ${errors.email ? 'border-red-400 focus:ring-red-400' : ''}`}
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                />
-                {errors.email && (
-                  <p className="text-red-500 text-[10px] mt-1">{errors.email}</p>
-                )}
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-navy-deep">{t('Email Address', 'آدرس ایمیل', 'البريد الإلكتروني')} <span className="text-red-500">*</span></label>
+                <input type="email" value={form.email} onChange={(e) => handleChange('email', e.target.value)} className={`input-field ${errors.email ? 'border-red-400' : ''}`} placeholder="you@example.com" autoComplete="email" dir="ltr" />
+                {errors.email && <p className="mt-1 text-[10px] text-red-500">{errors.email}</p>}
               </div>
               <div>
-                <label className="block text-xs font-sans font-semibold text-navy-deep uppercase tracking-wider mb-1.5">
-                  Phone Number <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  value={form.phone}
-                  onChange={(e) => handleChange('phone', e.target.value)}
-                  className={`input-field ${errors.phone ? 'border-red-400 focus:ring-red-400' : ''}`}
-                  placeholder="+98 21 1234 5678"
-                  autoComplete="tel"
-                />
-                {errors.phone && (
-                  <p className="text-red-500 text-[10px] mt-1">{errors.phone}</p>
-                )}
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-navy-deep">{t('Phone Number', 'شماره تلفن', 'رقم الهاتف')} <span className="text-red-500">*</span></label>
+                <input type="tel" value={form.phone} onChange={(e) => handleChange('phone', e.target.value)} className={`input-field ${errors.phone ? 'border-red-400' : ''}`} placeholder="+98 21 1234 5678" autoComplete="tel" dir="ltr" />
+                {errors.phone && <p className="mt-1 text-[10px] text-red-500">{errors.phone}</p>}
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-sans font-semibold text-navy-deep uppercase tracking-wider mb-1.5">
-                Password <span className="text-red-500">*</span>
-              </label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-navy-deep">{t('Password', 'رمز عبور', 'كلمة المرور')} <span className="text-red-500">*</span></label>
               <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={form.password}
-                  onChange={(e) => handleChange('password', e.target.value)}
-                  className={`input-field pr-10 ${errors.password ? 'border-red-400 focus:ring-red-400' : ''}`}
-                  placeholder="Create a password"
-                  autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-navy-sub hover:text-navy-deep transition-colors"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                      <line x1="1" y1="1" x2="23" y2="23" />
-                    </svg>
-                  ) : (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  )}
-                </button>
+                <input type={showPassword ? 'text' : 'password'} value={form.password} onChange={(e) => handleChange('password', e.target.value)} className={`input-field pe-10 ${errors.password ? 'border-red-400' : ''}`} placeholder={t('Create a password', 'رمز بسازید', 'أنشئ كلمة مرور')} autoComplete="new-password" dir="ltr" />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute end-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center text-navy-sub hover:text-navy-deep" aria-label={showPassword ? t('Hide password', 'پنهان کردن', 'إخفاء') : t('Show password', 'نمایش', 'إظهار')}>{eye(showPassword)}</button>
               </div>
-              {errors.password && (
-                <p className="text-red-500 text-[10px] mt-1">{errors.password}</p>
-              )}
+              {errors.password && <p className="mt-1 text-[10px] text-red-500">{errors.password}</p>}
               <div className="mt-2 space-y-1">
                 {passwordRequirements.map((req) => {
                   const met = form.password.length > 0 && req.test(form.password);
                   return (
                     <div key={req.label} className="flex items-center gap-1.5 text-[10px]">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={met ? 'text-green-status' : 'text-navy-sub'}>
-                        {met ? <polyline points="20 6 9 17 4 12" /> : <circle cx="12" cy="12" r="10" />}
-                      </svg>
-                      <span className={met ? 'text-green-status' : 'text-navy-sub'}>
-                        {req.label}
-                      </span>
+                      <span className={met ? 'text-green-status' : 'text-navy-sub'}>{met ? '✓' : '○'}</span>
+                      <span className={met ? 'text-green-status' : 'text-navy-sub'}>{t(req.label, req.labelFa, req.labelAr)}</span>
                     </div>
                   );
                 })}
@@ -308,121 +186,33 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-sans font-semibold text-navy-deep uppercase tracking-wider mb-1.5">
-                Confirm Password <span className="text-red-500">*</span>
-              </label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-navy-deep">{t('Confirm Password', 'تکرار رمز', 'تأكيد كلمة المرور')} <span className="text-red-500">*</span></label>
               <div className="relative">
-                <input
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  value={form.confirmPassword}
-                  onChange={(e) => handleChange('confirmPassword', e.target.value)}
-                  className={`input-field pr-10 ${errors.confirmPassword ? 'border-red-400 focus:ring-red-400' : ''}`}
-                  placeholder="Re-enter your password"
-                  autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-navy-sub hover:text-navy-deep transition-colors"
-                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showConfirmPassword ? (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                      <line x1="1" y1="1" x2="23" y2="23" />
-                    </svg>
-                  ) : (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  )}
-                </button>
+                <input type={showConfirmPassword ? 'text' : 'password'} value={form.confirmPassword} onChange={(e) => handleChange('confirmPassword', e.target.value)} className={`input-field pe-10 ${errors.confirmPassword ? 'border-red-400' : ''}`} placeholder={t('Re-enter your password', 'رمز را دوباره وارد کنید', 'أعد إدخال كلمة المرور')} autoComplete="new-password" dir="ltr" />
+                <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute end-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center text-navy-sub hover:text-navy-deep" aria-label={showConfirmPassword ? t('Hide password', 'پنهان کردن', 'إخفاء') : t('Show password', 'نمایش', 'إظهار')}>{eye(showConfirmPassword)}</button>
               </div>
-              {errors.confirmPassword && (
-                <p className="text-red-500 text-[10px] mt-1">{errors.confirmPassword}</p>
-              )}
+              {errors.confirmPassword && <p className="mt-1 text-[10px] text-red-500">{errors.confirmPassword}</p>}
             </div>
 
             <div>
-              <label className="flex items-start gap-2 text-xs text-slate-gray cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.acceptTerms}
-                  onChange={(e) => handleChange('acceptTerms', e.target.checked)}
-                  className="w-4 h-4 rounded border-border-blue text-navy-deep focus:ring-2 focus:ring-navy-deep mt-0.5 shrink-0"
-                />
-                <span>
-                  I agree to the{' '}
-                  <a href="#" className="text-navy-mid hover:text-navy-deep hover:underline">
-                    Terms of Service
-                  </a>
-                  {' '}and{' '}
-                  <a href="#" className="text-navy-mid hover:text-navy-deep hover:underline">
-                    Privacy Policy
-                  </a>
-                </span>
+              <label className="flex cursor-pointer items-start gap-2 text-xs text-slate-gray">
+                <input type="checkbox" checked={form.acceptTerms} onChange={(e) => handleChange('acceptTerms', e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-blue text-navy-deep" />
+                <span>{t('I agree to the Terms of Service and Privacy Policy', 'با شرایط خدمات و سیاست حریم خصوصی موافقم', 'أوافق على شروط الخدمة وسياسة الخصوصية')}</span>
               </label>
-              {errors.acceptTerms && (
-                <p className="text-red-500 text-[10px] mt-1">{errors.acceptTerms}</p>
-              )}
+              {errors.acceptTerms && <p className="mt-1 text-[10px] text-red-500">{errors.acceptTerms}</p>}
             </div>
 
-            {submitError && (
-              <div className="p-3 rounded-lg bg-red-50 text-red-700 border border-red-200 text-sm">
-                {submitError}
-              </div>
-            )}
+            {submitError && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{submitError}</div>}
+            <button onClick={handleSubmit} disabled={loading} className="btn-primary w-full">{loading ? t('Creating Account...', 'در حال ساخت حساب...', 'جارٍ إنشاء الحساب') : t('Create Account', 'ساخت حساب', 'إنشاء حساب')}</button>
           </form>
 
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="btn-primary w-full mt-5"
-          >
-            {loading ? (
-              <>
-                <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="12" y1="2" x2="12" y2="6" />
-                  <line x1="12" y1="18" x2="12" y2="22" />
-                  <line x1="4.93" y1="4.93" x2="7.76" y2="7.76" />
-                  <line x1="16.24" y1="16.24" x2="19.07" y2="19.07" />
-                  <line x1="2" y1="12" x2="6" y2="12" />
-                  <line x1="18" y1="12" x2="22" y2="12" />
-                  <line x1="4.93" y1="19.07" x2="7.76" y2="16.24" />
-                  <line x1="16.24" y1="7.76" x2="19.07" y2="4.93" />
-                </svg>
-                Creating Account...
-              </>
-            ) : (
-              <>
-                Create Account
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                  <polyline points="12 5 19 12 12 19" />
-                </svg>
-              </>
-            )}
-          </button>
-
           <p className="mt-5 text-center text-xs text-slate-gray">
-            Already have an account?{' '}
-            <Link
-              to="/login"
-              className="text-navy-mid font-semibold hover:text-navy-deep hover:underline"
-            >
-              Sign In
-            </Link>
+            {t('Already have an account?', 'قبلاً حساب دارید؟', 'لديك حساب بالفعل؟')}{' '}
+            <Link to="/login" state={{ invite: state.invite }} className="font-semibold text-navy-mid hover:text-navy-deep hover:underline">{t('Sign In', 'ورود', 'تسجيل الدخول')}</Link>
           </p>
         </div>
-
-        <div className="text-center mt-5">
-          <Link
-            to="/"
-            className="text-xs text-navy-sub hover:text-navy-deep transition-colors"
-          >
-            ← Back to Website
-          </Link>
+        <div className="mt-5 text-center">
+          <Link to="/" className="text-xs text-navy-sub hover:text-navy-deep">{t('← Back to Website', '← بازگشت به وب‌سایت', '← العودة إلى الموقع')}</Link>
         </div>
       </div>
     </div>

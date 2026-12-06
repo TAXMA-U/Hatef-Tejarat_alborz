@@ -71,7 +71,7 @@ export default function TicketsListPage() {
 
   return (
     <div>
-      <PageHeader title="Support Tickets" description="Manage customer support conversations." breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Support Tickets' }]} />
+      <PageHeader title="Support Tickets" description="Manage customer support conversations." breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Support Tickets' }]} actions={<Link to="/admin/tickets/topics" className="btn-secondary text-xs">Manage Topics</Link>} />
       <div className="mb-3"><Tabs tabs={[{ id: 'all', label: 'All', count: counts.all }, ...statuses.map((s) => ({ id: s, label: titleCase(s), count: counts[s] }))]} active={tab} onChange={setTab} /></div>
       <FilterBar onClear={() => { setSearch(''); setStatus(''); setPriority(''); setTab('all'); }}>
         <SearchInput value={search} onChange={setSearch} placeholder="Search tickets..." className="w-full sm:w-64" />

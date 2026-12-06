@@ -61,6 +61,7 @@ export default function UsersListPage() {
   const columns: Column<UserRecord>[] = [
     { key: 'id', header: 'User ID', sortable: true, sortValue: (u) => u.id, render: (u) => <Link to={`/admin/users/${u.id}`} className="font-medium text-navy-deep hover:text-navy-mid">{u.id}</Link> },
     { key: 'name', header: 'Full Name', sortable: true, sortValue: (u) => u.fullName, render: (u) => <span className="text-sm text-navy-deep">{u.fullName}</span> },
+    { key: 'role', header: 'Business Role', sortable: true, sortValue: (u) => u.businessRole ?? '', render: (u) => u.businessRole ? <span className="text-xs font-medium text-navy-sub">{u.businessRole === 'broker' ? 'Broker' : 'Principal Buyer'}</span> : <span className="text-xs text-amber-600">Not set</span> },
     { key: 'email', header: 'Email', render: (u) => <span className="text-xs text-navy-sub">{u.email}</span> },
     { key: 'phone', header: 'Phone', render: (u) => <span className="text-xs text-navy-sub">{u.phone}</span> },
     { key: 'country', header: 'Country', sortable: true, sortValue: (u) => u.country, render: (u) => <span className="text-xs text-navy-sub">{u.country}</span> },

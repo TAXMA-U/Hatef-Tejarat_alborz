@@ -1,4 +1,106 @@
-import type { AnalyticsPoint, DashboardRange } from '../types';
+import type { AnalyticsPoint, DashboardRange, Locale, ProductRequestEvent, TrafficSourceCategory, VisitEvent } from '../types';
+import type { AdminProduct } from '../types';
+
+export function rangeDays(range: DashboardRange): number {
+  if (range === 'today') return 1;
+  if (range === '7d') return 7;
+  if (range === '30d') return 30;
+  return 90;
+}
+
+function withinRange(iso: string, range: DashboardRange): boolean {
+  const cutoff = Date.now() - rangeDays(range) * 86400000;
+  return new Date(iso).getTime() >= cutoff;
+}
+
+export const sourceLabels: Record<TrafficSourceCategory, string> = {
+  google_organic: 'Google / Organic',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  linkedin: 'LinkedIn',
+  direct: 'Direct',
+  referral: 'Referral Sites',
+  other_search: 'Other Search',
+  unknown: 'Unknown / Unattributed',
+};
+
+export type RankedProduct = { id: string; name: string; code?: string; count: number; share: number };
+export type RankedCategory = { id: string; name: string; count: number; share: number };
+export type LanguageSlice = { locale: Locale; count: number; share: number };
+
+export function sourceBreakdown(visits: VisitEvent[], range: DashboardRange): { points: AnalyticsPoint[]; total: number } {
+  const filtered = visits.filter((v) => withinRange(v.timestamp, range));
+  const counts = new Map<TrafficSourceCategory, number>();
+  filtered.forEach((v) => counts.set(v.source, (counts.get(v.source) ?? 0) + 1));
+  const total = filtered.length;
+  const points = (Object.keys(sourceLabels) as TrafficSourceCategory[])
+    .map((s) => ({ label: sourceLabels[s], value: counts.get(s) ?? 0 }))
+    .filter((p) => p.value > 0)
+    .sort((a, b) => b.value - a.value);
+  return { points, total };
+}
+
+export function dailyRequests(requests: ProductRequestEvent[], range: DashboardRange): { points: AnalyticsPoint[]; total: number } {
+  const filtered = requests.filter((r) => withinRange(r.timestamp, range));
+  const days = rangeDays(range);
+  const buckets = new Map<string, number>();
+  const now = new Date();
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const d = new Date(now.getTime() - i * 86400000);
+    const key = `${d.getMonth() + 1}/${d.getDate()}`;
+    buckets.set(key, 0);
+  }
+  filtered.forEach((r) => {
+    const d = new Date(r.timestamp);
+    const key = `${d.getMonth() + 1}/${d.getDate()}`;
+    if (buckets.has(key)) buckets.set(key, (buckets.get(key) ?? 0) + 1);
+  });
+  const points = Array.from(buckets, ([label, value]) => ({ label, value }));
+  return { points, total: filtered.length };
+}
+
+export function topProductsByRequests(requests: ProductRequestEvent[], products: AdminProduct[], range: DashboardRange): RankedProduct[] {
+  const filtered = requests.filter((r) => withinRange(r.timestamp, range));
+  const total = filtered.length || 1;
+  const counts = new Map<string, number>();
+  filtered.forEach((r) => counts.set(r.productId, (counts.get(r.productId) ?? 0) + 1));
+  return Array.from(counts, ([id, count]) => {
+    const p = products.find((pr) => pr.id === id);
+    return { id, name: p?.name ?? id, code: p?.productCode, count, share: count / total };
+  }).sort((a, b) => b.count - a.count);
+}
+
+export function topCategoriesByRequests(requests: ProductRequestEvent[], products: AdminProduct[], categoryNames: Record<string, string>, range: DashboardRange): RankedCategory[] {
+  const filtered = requests.filter((r) => withinRange(r.timestamp, range));
+  const total = filtered.length || 1;
+  const counts = new Map<string, number>();
+  filtered.forEach((r) => {
+    const p = products.find((pr) => pr.id === r.productId);
+    const direct = p?.categoryIds?.[0];
+    if (direct) counts.set(direct, (counts.get(direct) ?? 0) + 1);
+  });
+  return Array.from(counts, ([id, count]) => ({ id, name: categoryNames[id] ?? id, count, share: count / total })).sort((a, b) => b.count - a.count);
+}
+
+export function languageBreakdown(visits: VisitEvent[], range: DashboardRange): LanguageSlice[] {
+  const filtered = visits.filter((v) => withinRange(v.timestamp, range));
+  const total = filtered.length || 1;
+  const locales: Locale[] = ['en', 'fa', 'ar'];
+  return locales.map((locale) => {
+    const count = filtered.filter((v) => v.locale === locale).length;
+    return { locale, count, share: count / total };
+  });
+}
+
+export function requestLanguageBreakdown(requests: ProductRequestEvent[], range: DashboardRange): LanguageSlice[] {
+  const filtered = requests.filter((r) => withinRange(r.timestamp, range));
+  const total = filtered.length || 1;
+  const locales: Locale[] = ['en', 'fa', 'ar'];
+  return locales.map((locale) => {
+    const count = filtered.filter((r) => r.locale === locale).length;
+    return { locale, count, share: count / total };
+  });
+}
 
 function seeded(seed: number): () => number {
   let s = seed;

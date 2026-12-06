@@ -35,6 +35,17 @@ import AnalyticsPage from '@/admin/pages/AnalyticsPage';
 import ReportsPage from '@/admin/pages/ReportsPage';
 import SettingsPage from '@/admin/pages/SettingsPage';
 import SystemHealthPage from '@/admin/pages/SystemHealthPage';
+import AccountLayout from '@/account/layout/AccountLayout';
+import AccountHomePage from '@/account/pages/AccountHomePage';
+import ProfilePage from '@/account/pages/ProfilePage';
+import VerificationPage from '@/account/pages/VerificationPage';
+import ProductRequestsPage from '@/account/pages/ProductRequestsPage';
+import NewProductRequestPage from '@/account/pages/NewProductRequestPage';
+import ProductRequestDetailPage from '@/account/pages/ProductRequestDetailPage';
+import AccountTicketsListPage from '@/account/pages/TicketsListPage';
+import AccountTicketDetailPage from '@/account/pages/TicketDetailPage';
+import InvitationLandingPage from '@/account/pages/InvitationLandingPage';
+import TicketTopicsPage from '@/admin/pages/TicketTopicsPage';
 
 export const router = createBrowserRouter(
   [
@@ -54,6 +65,21 @@ export const router = createBrowserRouter(
     },
     { path: '/login', element: <LoginPage /> },
     { path: '/register', element: <RegisterPage /> },
+    { path: '/invite/:token', element: <InvitationLandingPage /> },
+    {
+      path: '/account',
+      element: <AccountLayout />,
+      children: [
+        { index: true, element: <AccountHomePage /> },
+        { path: 'profile', element: <ProfilePage /> },
+        { path: 'verification', element: <VerificationPage /> },
+        { path: 'product-requests', element: <ProductRequestsPage /> },
+        { path: 'product-requests/new', element: <NewProductRequestPage /> },
+        { path: 'product-requests/:requestId', element: <ProductRequestDetailPage /> },
+        { path: 'tickets', element: <AccountTicketsListPage /> },
+        { path: 'tickets/:ticketId', element: <AccountTicketDetailPage /> },
+      ],
+    },
     { path: '/admin/login', element: <AdminLoginPage /> },
     {
       path: '/admin',
@@ -70,6 +96,7 @@ export const router = createBrowserRouter(
         { path: 'requests', element: <RequestsListPage /> },
         { path: 'requests/:requestId', element: <RequestDetailPage /> },
         { path: 'tickets', element: <TicketsListPage /> },
+        { path: 'tickets/topics', element: <TicketTopicsPage /> },
         { path: 'tickets/:ticketId', element: <TicketDetailPage /> },
         { path: 'users', element: <UsersListPage /> },
         { path: 'users/:userId', element: <UserDetailPage /> },

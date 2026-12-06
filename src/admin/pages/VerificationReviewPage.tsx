@@ -36,7 +36,7 @@ export default function VerificationReviewPage() {
     store.setVerifications((prev) => prev.map((v) => (v.id === record.id ? { ...v, status, reviewedBy: session!.adminId, reviewedAt: new Date().toISOString(), decisionNote: note, rejectionReason: reason } : v)));
     store.setUsers((prev) => prev.map((u) => (u.id === record.userId ? { ...u, verificationStatus: status } : u)));
     store.addLog({ adminId: session!.adminId, action: status === 'verified' ? 'approve' : status === 'rejected' ? 'reject' : 'request_info', module: 'verification', targetType: 'verification', targetId: record.id, targetLabel: `${record.id} (${user?.fullName})`, result: 'success', before: { status: record.status }, after: { status } });
-    store.addNotification({ type: 'admin_alert', title: `Verification ${titleCase(status)}`, body: `${user?.fullName}'s verification was ${titleCase(status).toLowerCase()}.`, createdAt: new Date().toISOString(), read: false, linkTo: `/admin/verifications/${record.id}` });
+    store.addNotification({ type: 'admin_alert', title: `Verification ${titleCase(status)}`, body: `${user?.fullName}'s verification was ${titleCase(status).toLowerCase()}.`, read: false, linkTo: `/admin/verifications/${record.id}` });
     toast(`Verification ${titleCase(status).toLowerCase()}. Notification delivery requires backend (mock).`, 'success');
     setRejectOpen(false);
     setInfoOpen(false);

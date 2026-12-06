@@ -22,9 +22,10 @@ type LineChartProps = {
   color?: string;
   height?: number;
   valueSuffix?: string;
+  describe?: (point: AnalyticsPoint, index: number) => string;
 };
 
-export function LineChart({ data, color = '#1C5FA8', height = 220, valueSuffix = '' }: LineChartProps) {
+export function LineChart({ data, color = '#1C5FA8', height = 220, valueSuffix = '', describe }: LineChartProps) {
   const gradientId = useId();
   if (data.length === 0) return null;
   const width = 640;
@@ -65,11 +66,14 @@ export function LineChart({ data, color = '#1C5FA8', height = 220, valueSuffix =
         })}
         <polygon points={area} fill={`url(#${gradientId})`} />
         <polyline points={line} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        {coords.map((c, i) => (
-          <circle key={i} cx={c.x} cy={c.y} r="2.5" fill={color}>
-            <title>{`${data[i].label}: ${data[i].value}${valueSuffix}`}</title>
-          </circle>
-        ))}
+        {coords.map((c, i) => {
+          const text = describe ? describe(data[i], i) : `${data[i].label}: ${data[i].value}${valueSuffix}`;
+          return (
+            <circle key={i} cx={c.x} cy={c.y} r="2.5" fill={color} tabIndex={0} role="img" aria-label={text}>
+              <title>{text}</title>
+            </circle>
+          );
+        })}
         {data.map((d, i) =>
           i % Math.ceil(data.length / 6) === 0 || i === data.length - 1 ? (
             <text key={i} x={coords[i].x} y={height - 4} textAnchor="middle" fontSize="9" fill="#536B8C">
@@ -82,7 +86,7 @@ export function LineChart({ data, color = '#1C5FA8', height = 220, valueSuffix =
   );
 }
 
-export function BarChart({ data, color = '#1C5FA8', height = 220 }: { data: AnalyticsPoint[]; color?: string; height?: number }) {
+export function BarChart({ data, color = '#1C5FA8', height = 240, describe, labelWidth = 10 }: { data: AnalyticsPoint[]; color?: string; height?: number; describe?: (point: AnalyticsPoint, index: number) => string; labelWidth?: number }) {
   if (data.length === 0) return null;
   const width = 640;
   const padX = 40;
@@ -92,6 +96,7 @@ export function BarChart({ data, color = '#1C5FA8', height = 220 }: { data: Anal
   const max = Math.max(...data.map((d) => d.value)) || 1;
   const slot = innerW / data.length;
   const barW = slot * 0.6;
+  const labelEvery = Math.ceil(data.length / 8);
   return (
     <div className="w-full overflow-x-auto">
       <svg viewBox={`0 0 ${width} ${height}`} className="min-w-[420px]" role="img" aria-label="Bar chart">
@@ -110,17 +115,20 @@ export function BarChart({ data, color = '#1C5FA8', height = 220 }: { data: Anal
           const h = (d.value / max) * innerH;
           const x = padX + i * slot + (slot - barW) / 2;
           const y = padY + innerH - h;
+          const text = describe ? describe(d, i) : `${d.label}: ${d.value}`;
           return (
-            <rect key={i} x={x} y={y} width={barW} height={h} rx="3" fill={color}>
-              <title>{`${d.label}: ${d.value}`}</title>
+            <rect key={i} x={x} y={y} width={barW} height={h} rx="3" fill={color} tabIndex={0} role="img" aria-label={text}>
+              <title>{text}</title>
             </rect>
           );
         })}
-        {data.map((d, i) => (
-          <text key={i} x={padX + i * slot + slot / 2} y={height - 4} textAnchor="middle" fontSize="9" fill="#536B8C">
-            {d.label.length > 10 ? `${d.label.slice(0, 9)}…` : d.label}
-          </text>
-        ))}
+        {data.map((d, i) =>
+          i % labelEvery === 0 || i === data.length - 1 ? (
+            <text key={i} x={padX + i * slot + slot / 2} y={height - 4} textAnchor="middle" fontSize="9" fill="#536B8C">
+              {d.label.length > labelWidth ? `${d.label.slice(0, labelWidth - 1)}…` : d.label}
+            </text>
+          ) : null
+        )}
       </svg>
     </div>
   );

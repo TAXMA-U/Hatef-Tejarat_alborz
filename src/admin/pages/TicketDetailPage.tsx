@@ -134,7 +134,9 @@ export default function TicketDetailPage() {
               <Row label="Email" value={user?.email ?? '—'} />
               <Row label="Verification" value={user ? <StatusBadge tone={statusTone(user.verificationStatus)}>{titleCase(user.verificationStatus)}</StatusBadge> : '—'} />
               <Row label="Product" value={ticket.productId ? <Link to={`/admin/products/${ticket.productId}`} className="text-navy-mid hover:text-navy-deep">{store.products.find((p) => p.id === ticket.productId)?.name}</Link> : '—'} />
-              <Row label="Priority" value={<StatusBadge tone={statusTone(ticket.priority)}>{titleCase(ticket.priority)}</StatusBadge>} />
+              <Row label="Topic" value={store.topics.find((tp) => tp.id === ticket.topicId)?.name ?? '—'} />
+              <Row label="Priority" value={<StatusBadge tone={statusTone(ticket.sensitivitySnapshot ?? ticket.priority)}>{titleCase(ticket.sensitivitySnapshot ?? ticket.priority)}</StatusBadge>} />
+              {ticket.sensitivitySnapshot && ticket.sensitivitySnapshot !== ticket.priority && <Row label="Topic Sensitivity" value={<StatusBadge tone={statusTone(ticket.sensitivitySnapshot)}>{titleCase(ticket.sensitivitySnapshot)}</StatusBadge>} />}
               <Row label="Assigned" value={store.admins.find((a) => a.id === ticket.assignedAdminId)?.fullName ?? 'Unassigned'} />
             </div>
             {canEdit && (
